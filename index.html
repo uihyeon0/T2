@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아인슈타인의 등가 원리 시뮬레이터</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar for control panels */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        /* Glassmorphism utility */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* Tab animation */
+        .tab-transition {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- 헤더 영역 -->
+    <header class="w-full py-4 px-6 glass-panel border-b border-slate-800 z-10">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <span class="text-xl font-bold text-white">E</span>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-100 to-indigo-300">
+                        아인슈타인의 등가 원리 (Equivalence Principle)
+                    </h1>
+                    <p class="text-xs text-slate-400">가속도와 중력은 구별할 수 없는 동일한 물리적 현상이다</p>
+                </div>
+            </div>
+            <!-- 단계 선택 탭 -->
+            <div class="flex bg-slate-900/80 p-1.5 rounded-xl border border-slate-800 self-stretch md:self-auto">
+                <button id="tab1-btn" onclick="switchStage(1)" class="flex-1 md:flex-none px-5 py-2.5 rounded-lg text-sm font-semibold tab-transition bg-indigo-600 text-white shadow-md">
+                    1단계: 가속과 관성
+                </button>
+                <button id="tab2-btn" onclick="switchStage(2)" class="flex-1 md:flex-none px-5 py-2.5 rounded-lg text-sm font-semibold tab-transition text-slate-400 hover:text-white">
+                    2단계: 등가 원리 비교
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 레이아웃 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <!-- 왼쪽: 시뮬레이션 인터랙티브 컨트롤 패널 (5 cols) -->
+        <section class="lg:col-span-5 flex flex-col gap-5 justify-between">
+            <!-- 1단계 전용 설명/컨트롤 -->
+            <div id="stage1-controls" class="glass-panel rounded-2xl p-6 flex-grow flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-1 text-xs font-bold bg-indigo-500/20 text-indigo-300 rounded-full">Stage 01</span>
+                        <h2 class="text-lg font-bold text-slate-200">우주선의 가속과 관성력</h2>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                        우주 공간에 떠 있는 우주선 안에서 공을 놓아봅니다. 우주선이 위로 가속되면, 관성에 의해 내부에 있는 물체는 아래로 밀려나게 됩니다. 이 힘을 <strong class="text-indigo-400">관성력</strong>이라고 부릅니다.
+                    </p>
+                    <div class="bg-slate-950/50 rounded-xl p-5 border border-slate-800/80 mb-5 text-sm text-slate-300 space-y-3">
+                        <p class="font-semibold text-indigo-400 text-base flex items-center gap-1.5">
+                            <span>🔬 탐구 및 미션</span>
+                        </p>
+                        <p class="leading-relaxed text-slate-200">
+                            우주선의 가속도를 조절한 뒤 공을 떨어뜨려, 공이 우주선 바닥으로 떨어지는 것처럼 보이게 해보세요.
+                        </p>
+                        
+                        <div class="flex gap-2 pt-3 border-t border-slate-800/40">
+                            <button id="s1-retry-btn" onclick="retryMission(1)" class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-md border border-slate-700 transition-all flex items-center justify-center gap-1">
+                                🔄 다시 미션하기
+                            </button>
+                            <button id="s1-view-reward-btn" onclick="showArchive(1)" class="flex-1 py-2 px-3 bg-amber-600/20 hover:bg-amber-600/40 border border-amber-500/30 text-amber-300 text-xs font-semibold rounded-md transition-all hidden items-center justify-center gap-1">
+                                🏆 보상 다시보기
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 가속도 조절 슬라이더 (기본값 0) -->
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-slate-300 font-medium">🚀 우주선 가속도 (<span class="italic">a</span>)</span>
+                            <span class="text-indigo-400 font-bold text-lg" id="s1-accel-val">0.0 m/s²</span>
+                        </div>
+                        <input type="range" id="s1-accel-slider" min="0" max="20" step="0.1" value="0" 
+                               class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                               oninput="updateStage1Acceleration(this.value)">
+                        <div class="flex justify-between text-xs text-slate-500">
+                            <span>0 m/s² (무중력)</span>
+                            <span>9.8 m/s² (지구급)</span>
+                            <span>20.0 m/s² (초가속)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 조작 버튼들 -->
+                <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-800">
+                    <button onclick="triggerDrop()" id="s1-drop-btn" class="w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-500/10 active:scale-95 transition-all flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 13l-7 7-7-7m14-6l-7 7-7-7"></path></svg>
+                        공 놓기
+                    </button>
+                    <button onclick="resetSimulation()" class="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl active:scale-95 transition-all border border-slate-700 flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17"></path></svg>
+                        초기화
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2단계 전용 설명/컨트롤 -->
+            <div id="stage2-controls" class="glass-panel rounded-2xl p-6 flex-grow flex flex-col justify-between hidden">
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-1 text-xs font-bold bg-violet-500/20 text-violet-300 rounded-full">Stage 02</span>
+                        <h2 class="text-lg font-bold text-slate-200">지구 중력 vs 우주선 가속도</h2>
+                    </div>
+                    
+                    <div class="bg-slate-950/50 rounded-xl p-5 border border-slate-800/80 mb-5 text-sm text-slate-300 space-y-3">
+                        <p class="font-semibold text-violet-400 text-base flex items-center gap-1.5">
+                            <span>🔬 탐구 및 미션</span>
+                        </p>
+                        <p class="leading-relaxed text-slate-200">
+                            우주선의 가속도를 조절하여 지구에서 떨어지는 공과 최대한 같은 움직임을 만들어보세요.
+                        </p>
+                        
+                        <div class="flex gap-2 pt-3 border-t border-slate-800/40">
+                            <button id="s2-retry-btn" onclick="retryMission(2)" class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-md border border-slate-700 transition-all flex items-center justify-center gap-1">
+                                🔄 다시 미션하기
+                            </button>
+                            <button id="s2-view-reward-btn" onclick="showArchive(2)" class="flex-1 py-2 px-3 bg-amber-600/20 hover:bg-amber-600/40 border border-amber-500/30 text-amber-300 text-xs font-semibold rounded-md transition-all hidden items-center justify-center gap-1">
+                                🏆 보상 다시보기
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 가속도 조절 슬라이더 (2단계 - 기본값 0) -->
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-slate-300 font-medium">🚀 우주선 가속도 (<span class="italic">a</span>)</span>
+                            <span class="text-violet-400 font-bold text-lg" id="s2-accel-val">0.0 m/s²</span>
+                        </div>
+                        <input type="range" id="s2-accel-slider" min="0" max="20" step="0.1" value="0" 
+                               class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-violet-500"
+                               oninput="updateStage2Acceleration(this.value)">
+                        <div class="flex justify-between text-xs text-slate-500">
+                            <span>0 m/s² (무중력)</span>
+                            <span class="text-violet-300 font-semibold">지구 값 탐색</span>
+                            <span>20.0 m/s² (초가속)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 조작 버튼들 -->
+                <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-800">
+                    <button onclick="triggerDrop()" id="s2-drop-btn" class="w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-500/10 active:scale-95 transition-all flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 13l-7 7-7-7m14-6l-7 7-7-7"></path></svg>
+                        동시 낙하
+                    </button>
+                    <button onclick="resetSimulation()" class="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl active:scale-95 transition-all border border-slate-700 flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17"></path></svg>
+                        초기화
+                    </button>
+                </div>
+            </div>
+
+            <!-- 실시간 정보 현황판 -->
+            <div class="glass-panel rounded-2xl p-6 flex flex-col gap-3">
+                <h3 class="text-sm font-semibold text-slate-400 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                    실시간 물리 데이터 계측
+                </h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400 block mb-1">상태 정보</span>
+                        <span class="text-sm font-bold text-slate-200" id="stat-status">대기 중</span>
+                    </div>
+                    <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400 block mb-1">경과 시간 (t)</span>
+                        <span class="text-sm font-bold text-slate-200 font-mono" id="stat-timer">0.000 s</span>
+                    </div>
+                    <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400 block mb-1">우주선 낙하 속도</span>
+                        <span class="text-sm font-bold text-indigo-300 font-mono" id="stat-space-speed">0.00 m/s</span>
+                    </div>
+                    <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400 block mb-1">지구 낙하 속도</span>
+                        <span class="text-sm font-bold text-emerald-300 font-mono" id="stat-earth-speed">-</span>
+                    </div>
+                </div>
+
+                <!-- 설명 카드 (동적 갱신) -->
+                <div id="dynamic-explanation" class="mt-2 text-xs text-slate-400 bg-slate-900/20 p-3 rounded-lg border border-slate-800/50">
+                    우주선이 위로 가속하는 크기만큼 내부에는 아래 방향의 <strong>관성력</strong>이 생겨납니다.
+                </div>
+            </div>
+        </section>
+
+        <!-- 오른쪽: 렌더링 캔버스 영역 (7 cols) -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            <!-- 캔버스 컨테이너 -->
+            <div class="relative flex-grow glass-panel rounded-2xl overflow-hidden min-h-[450px] lg:min-h-[550px] flex flex-col justify-between">
+                
+                <!-- 캔버스 탑 디테일 바 -->
+                <div class="absolute top-0 left-0 w-full p-4 flex justify-between items-center z-10 pointer-events-none">
+                    <div class="flex items-center gap-2 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800 text-xs text-slate-300">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                        <span id="canvas-status-tag" class="font-semibold">우주 내부 실험실 v1.0</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-2">
+                            <span class="w-3 h-3 rounded-full bg-slate-800 border border-slate-700"></span>
+                            <span class="w-3 h-3 rounded-full bg-slate-800 border border-slate-700"></span>
+                            <span class="w-3 h-3 rounded-full bg-slate-800 border border-slate-700"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 캔버스 본체 -->
+                <div class="w-full flex-grow relative bg-[#090d16]">
+                    <canvas id="simulationCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+                </div>
+
+                <!-- 캔버스 하단 과학적 주석 지표 -->
+                <div class="p-4 bg-slate-950/90 border-t border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs text-slate-400">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>우주선 내부에서 창밖의 성운과 별은 아래 방향으로 가속됩니다.</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-3 h-1.5 bg-red-500 rounded-sm"></div>
+                            <span>가속도 화살표</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-3 h-1.5 bg-blue-500 rounded-sm"></div>
+                            <span>관성/중력 화살표</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 역사 아카이브 보상 모달 팝업 구조 -->
+    <div id="archive-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300">
+        <div id="archive-card" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto transform scale-95 transition-all duration-300 shadow-2xl flex flex-col justify-between gap-6">
+            <!-- 모달 헤더 -->
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-yellow-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <span class="text-2xl">📜</span>
+                </div>
+                <div>
+                    <span id="archive-stage-tag" class="text-xs font-bold text-amber-400 uppercase tracking-wider">Stage 1 완료 보상</span>
+                    <h2 id="archive-title" class="text-xl md:text-2xl font-bold text-slate-100">역사 아카이브 #1: 뉴턴과 절대 공간</h2>
+                </div>
+            </div>
+
+            <!-- 모달 컨텐츠 본문 -->
+            <div class="space-y-4">
+                <h3 id="archive-subtitle" class="text-lg font-bold text-yellow-300">뉴턴의 관성의 법칙과 『프린키피아』</h3>
+                <p id="archive-body" class="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+                    인류 최초의 정밀 물리 법칙을 담은 역사학적 정보가 여기에 렌더링됩니다.
+                </p>
+            </div>
+
+            <!-- 모달 작동 하단 액션바 -->
+            <div class="flex justify-end gap-3 border-t border-slate-800 pt-4">
+                <button id="archive-action-btn" onclick="handleArchiveClose()" class="px-6 py-3 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/10 active:scale-95 transition-all flex items-center gap-2">
+                    <span>다음 단계로 이동</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 무가속 안내 가이드 팝업 구조 (시안/블루 계열 테마) -->
+    <div id="warning-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300">
+        <div id="warning-card" class="bg-slate-900 border border-cyan-800/40 rounded-3xl p-6 md:p-8 max-w-md w-full transform scale-95 transition-all duration-300 shadow-2xl flex flex-col justify-between gap-6">
+            <!-- 모달 헤더 -->
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <span class="text-2xl text-white">💡</span>
+                </div>
+                <div>
+                    <span class="text-xs font-bold text-cyan-400 uppercase tracking-wider">실험 안내 가이드</span>
+                    <h2 class="text-lg font-bold text-slate-100">가속도가 0인 무중력 상태</h2>
+                </div>
+            </div>
+
+            <!-- 모달 컨텐츠 본문 -->
+            <div class="space-y-3">
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    현재 우주선이 가속하지 않고 있기 때문에 공과 우주선이 같은 상태를 유지하여 공이 바닥으로 떨어지지 않습니다.
+                </p>
+                <p class="text-sm text-cyan-300 font-semibold leading-relaxed bg-cyan-950/40 p-3 rounded-xl border border-cyan-900/30">
+                    가속도를 0보다 크게 설정한 후 다시 실험해보세요.
+                </p>
+            </div>
+
+            <!-- 모달 작동 하단 액션바 -->
+            <div class="flex justify-end gap-3 border-t border-slate-800 pt-4">
+                <button onclick="handleWarningClose()" class="w-full py-3 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold rounded-xl shadow-lg shadow-cyan-500/10 active:scale-95 transition-all text-center">
+                    확인 후 가속도 조절하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 하단 라이센스/카피라이트 -->
+    <footer class="w-full py-4 text-center text-xs text-slate-600 border-t border-slate-900/60 bg-slate-950/30">
+        <p>© 2026 등가원리 인터랙티브 시각화 교육 시스템. Designed for Advanced Physics Learning.</p>
+    </footer>
+
+    <!-- Web Audio API 기반 오디오 효과 재생 시스템 구현 -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                if (type === 'release') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(330, audioCtx.currentTime); // Mi
+                    osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'hit') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.25);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    
+                    const bufferSize = audioCtx.sampleRate * 0.1;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+                    const noiseFilter = audioCtx.createBiquadFilter();
+                    noiseFilter.type = 'lowpass';
+                    noiseFilter.frequency.setValueAtTime(180, audioCtx.currentTime);
+                    
+                    const noiseGain = audioCtx.createGain();
+                    noiseGain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    noiseGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                    
+                    noise.connect(noiseFilter);
+                    noiseFilter.connect(noiseGain);
+                    noiseGain.connect(audioCtx.destination);
+                    
+                    osc.start();
+                    noise.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                    noise.stop(audioCtx.currentTime + 0.1);
+                }
+            } catch (e) {
+                console.log("Audio not supported or interaction deferred");
+            }
+        }
+
+        function playCelebrationSound() {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                osc1.connect(gainNode);
+                osc2.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                osc1.type = 'triangle';
+                osc2.type = 'sine';
+                
+                const t = audioCtx.currentTime;
+                osc1.frequency.setValueAtTime(261.63, t); 
+                osc1.frequency.setValueAtTime(329.63, t + 0.1); 
+                osc1.frequency.setValueAtTime(392.00, t + 0.2); 
+                osc1.frequency.setValueAtTime(523.25, t + 0.3); 
+                
+                osc2.frequency.setValueAtTime(523.25, t); 
+                osc2.frequency.setValueAtTime(659.25, t + 0.1); 
+                osc2.frequency.setValueAtTime(783.99, t + 0.2); 
+                osc2.frequency.setValueAtTime(1046.50, t + 0.3); 
+                
+                gainNode.gain.setValueAtTime(0, t);
+                gainNode.gain.linearRampToValueAtTime(0.18, t + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+                
+                osc1.start(t);
+                osc2.start(t);
+                osc1.stop(t + 0.8);
+                osc2.stop(t + 0.8);
+            } catch (e) {
+                console.log("Celebration sound failed");
+            }
+        }
+
+        function playWarningSound() {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = 'sine';
+                const t = audioCtx.currentTime;
+                osc.frequency.setValueAtTime(440, t); // A4
+                osc.frequency.setValueAtTime(349.23, t + 0.15); // F4
+                
+                gain.gain.setValueAtTime(0, t);
+                gain.gain.linearRampToValueAtTime(0.12, t + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+                
+                osc.start(t);
+                osc.stop(t + 0.45);
+            } catch (e) {
+                console.log("Warning sound failed");
+            }
+        }
+    </script>
+
+    <!-- 메인 시뮬레이션 물리 모델 및 렌더링 엔진 -->
+    <script>
+        const canvas = document.getElementById('simulationCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 상태 저장 객체
+        let currentStage = 1;
+        let isRunning = false;
+        let startTime = 0;
+        let elapsedTime = 0;
+        
+        // 보상 시스템 제어 플래그 및 스테이지 전환 관리
+        let stage1Rewarded = false;
+        let stage2Rewarded = false;
+        let currentArchiveStage = 1;
+
+        // 물리적 설정 값 (기본 가속도 0.0 m/s²으로 초기화)
+        let stage1Accel = 0; 
+        let stage2Accel = 0; 
+        const earthGravity = 9.8; // m/s^2 (지구 고정)
+        
+        // 무가속 상태 경과 시간 계측용 타이머
+        let zeroAccelTimer = 0;
+
+        // 픽셀 스케일링 계수
+        let meterToPixel = 1;
+
+        // 공 객체 정의
+        const ballSpace = {
+            y: 0.15,
+            vy: 0,
+            landed: false,
+            landTime: 0
+        };
+
+        const ballEarth = {
+            y: 0.15,
+            vy: 0,
+            landed: false,
+            landTime: 0
+        };
+
+        // 가속 효과용 배경 별(Star) 무리 생성
+        const stars = [];
+        const totalStars = 60;
+        let starGlobalSpeed = 0;
+        let starGlobalPos = 0;
+
+        for (let i = 0; i < totalStars; i++) {
+            stars.push({
+                x: Math.random(),
+                y: Math.random(),
+                size: Math.random() * 2 + 0.5,
+                opacity: Math.random() * 0.7 + 0.3
+            });
+        }
+
+        // 창문 바깥 지구 배경용 구름
+        const clouds = [
+            { x: 0.2, y: 0.2, w: 0.15, h: 0.05 },
+            { x: 0.7, y: 0.35, w: 0.2, h: 0.06 },
+            { x: 0.45, y: 0.15, w: 0.1, h: 0.04 }
+        ];
+
+        // 아카이브 데이터 세트 정의
+        const archiveData = {
+            1: {
+                stageTag: "Stage 1 완료 보상",
+                title: "역사 아카이브 #1: 뉴턴과 절대 공간",
+                subtitle: "뉴턴의 관성의 법칙과 고전 역학의 바이블, 『프린키피아』",
+                body: `아이작 뉴턴은 1687년 인류 역사상 가장 위대한 과학서 중 하나인 **『자연철학의 수학적 원리(프린키피아, Principia)』**를 발표하며 우주를 지배하는 정밀한 수학적 기하 역학을 수립했습니다.
+
+그는 제1법칙인 **'관성의 법칙'**을 통해 외부 힘이 가해지지 않는 한 정지한 물체는 영원히 멈춰 있고, 운동하던 물체는 그 운동 상태를 유지하여 등속 직선 운동을 한다고 공표했습니다.
+
+엔진을 정지한 우주선이 무한한 외우주로 마찰 없이 계속 나아갈 수 있는 배경이 바로 여기에 있습니다. 또한, 우주선이 가속할 때 내부에서 느껴지는 가상의 힘인 **'관성력'**을 통해 공이 바닥으로 낙하하는 이유도 관성 때문입니다. 뉴턴은 이를 물리적 기준계인 '절대 공간'에서의 가속도 운동에 의해 필연적으로 나타나는 본원적 현상으로 서술했습니다.`,
+                btnText: "2단계(등가 원리 비교)로 이동",
+                btnIcon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>`
+            },
+            2: {
+                stageTag: "Stage 2 완료 보상",
+                title: "역사 아카이브 #2: 아인슈타인의 위대한 도약",
+                subtitle: "1907년 '생애 가장 행복한 생각'과 등가 원리의 탄생",
+                body: `1907년 스위스 특허청의 삼등 기술 서기관으로 책상에 앉아 일하던 알베르트 아인슈타인은 인류의 시각을 바꿀 역사적 생각의 벼락을 맞았습니다.
+
+**\"지붕에서 자유낙하하는 사람은 자신의 몸무게를 느끼지 못할 것이다.\"**
+
+아인슈타인은 훗날 이를 **'내 생애 가장 행복했던 생각(The happiest thought of my life)'**이라 회고했습니다. 이 깊은 직관은 '가속되는 무중력 우주선 안의 관성력'과 '지구상의 중력'이 구별할 수 없을 만큼 완전히 동일하다는 **'등가 원리(Equivalence Principle)'**의 초석이 됩니다.
+
+이 아이디어는 1915년 물질이 시공간을 휘어지게 만든다는 **일반상대성이론(General Relativity)**으로 만개하게 됩니다. 현재 현대 물리학은 이 위대한 생각에 힘입어 **위성 GPS 시간 팽창 정밀 보정, 블랙홀 싱귤래리티 관측, 중력렌즈 망원경 우주 측량, 그리고 중력파 검출** 등의 거대한 과학적 기적들을 현실화하고 있습니다.`,
+                btnText: "완료 및 학습 종료",
+                btnIcon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
+            }
+        };
+
+        // 보상 모달 제어 함수군
+        function showArchive(stage) {
+            currentArchiveStage = stage;
+            const data = archiveData[stage];
+
+            document.getElementById('archive-stage-tag').innerText = data.stageTag;
+            document.getElementById('archive-title').innerText = data.title;
+            document.getElementById('archive-subtitle').innerText = data.subtitle;
+            document.getElementById('archive-body').innerHTML = data.body.replace(/\n/g, '<br>');
+
+            const btn = document.getElementById('archive-action-btn');
+            btn.innerHTML = `<span>${data.btnText}</span> ${data.btnIcon}`;
+
+            const modal = document.getElementById('archive-modal');
+            const card = document.getElementById('archive-card');
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+
+            const viewRewardBtn = document.getElementById(`s${stage}-view-reward-btn`);
+            if (viewRewardBtn) {
+                viewRewardBtn.classList.remove('hidden');
+                viewRewardBtn.classList.add('flex');
+            }
+
+            playCelebrationSound();
+        }
+
+        // 무가속 상황 경고 발생 함수
+        function triggerZeroAccelWarning() {
+            isRunning = false;
+            zeroAccelTimer = 0;
+            
+            playWarningSound();
+            
+            const modal = document.getElementById('warning-modal');
+            const card = document.getElementById('warning-card');
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+
+            document.getElementById('stat-status').innerText = "안내 표시 중";
+            document.getElementById('stat-status').className = "text-sm font-bold text-cyan-400";
+        }
+
+        // 경고 모달 닫기
+        function handleWarningClose() {
+            const modal = document.getElementById('warning-modal');
+            const card = document.getElementById('warning-card');
+
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+
+            resetSimulation();
+        }
+
+        function retryMission(stage) {
+            if (stage === 1) {
+                stage1Rewarded = false;
+                const btn = document.getElementById('s1-view-reward-btn');
+                if (btn) {
+                    btn.classList.add('hidden');
+                    btn.classList.remove('flex');
+                }
+            } else if (stage === 2) {
+                stage2Rewarded = false;
+                const btn = document.getElementById('s2-view-reward-btn');
+                if (btn) {
+                    btn.classList.add('hidden');
+                    btn.classList.remove('flex');
+                }
+            }
+            resetSimulation();
+        }
+
+        function handleArchiveClose() {
+            const modal = document.getElementById('archive-modal');
+            const card = document.getElementById('archive-card');
+
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+
+            if (currentArchiveStage === 1) {
+                switchStage(2);
+            }
+        }
+
+        // 반응형 캔버스 크기 제어
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            
+            meterToPixel = (canvas.height * 0.55) / 10;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 화면 전환 탭 핸들러
+        function switchStage(stageNum) {
+            currentStage = stageNum;
+            resetSimulation();
+
+            const tab1 = document.getElementById('tab1-btn');
+            const tab2 = document.getElementById('tab2-btn');
+            const s1Controls = document.getElementById('stage1-controls');
+            const s2Controls = document.getElementById('stage2-controls');
+            const statusTag = document.getElementById('canvas-status-tag');
+            const earthSpeedStat = document.getElementById('stat-earth-speed');
+
+            if (stageNum === 1) {
+                tab1.className = "flex-1 md:flex-none px-5 py-2.5 rounded-lg text-sm font-semibold tab-transition bg-indigo-600 text-white shadow-md";
+                tab2.className = "flex-1 md:flex-none px-5 py-2.5 rounded-lg text-sm font-semibold tab-transition text-slate-400 hover:text-white";
+                s1Controls.classList.remove('hidden');
+                s2Controls.classList.add('hidden');
+                statusTag.innerText = "우주 내부 실험실 v1.0";
+                earthSpeedStat.innerText = "-";
+                
+                document.getElementById('s1-accel-slider').value = 0;
+                updateStage1Acceleration(0);
+            } else {
+                tab1.className = "flex-1 md:flex-none px-5 py-2.5 rounded-lg text-sm font-semibold tab-transition text-slate-400 hover:text-white";
+                tab2.className = "flex-1 md:flex-none px-5 py-2.5 rounded-lg text-sm font-semibold tab-transition bg-violet-600 text-white shadow-md";
+                s1Controls.classList.add('hidden');
+                s2Controls.classList.remove('hidden');
+                statusTag.innerText = "등가 원리 비교 (우주 vs 지구)";
+                
+                document.getElementById('s2-accel-slider').value = 0;
+                updateStage2Acceleration(0);
+            }
+        }
+
+        // 슬라이더 값 업데이트 처리
+        function updateStage1Acceleration(val) {
+            stage1Accel = parseFloat(val);
+            document.getElementById('s1-accel-val').innerText = `${stage1Accel.toFixed(1)} m/s²`;
+            updateDynamicExplanation();
+        }
+
+        function updateStage2Acceleration(val) {
+            stage2Accel = parseFloat(val);
+            document.getElementById('s2-accel-val').innerText = `${stage2Accel.toFixed(1)} m/s²`;
+            updateDynamicExplanation();
+        }
+
+        // 동적 설명문 가변 업데이트
+        function updateDynamicExplanation() {
+            const expl = document.getElementById('dynamic-explanation');
+            if (currentStage === 1) {
+                if (stage1Accel === 0) {
+                    expl.innerHTML = "우주선의 가속도가 <strong>0</strong>입니다. 우주선은 등속 또는 정지 상태이며, 내부에서는 어떠한 관성력도 작용하지 않아 무중력 상태가 됩니다.";
+                } else if (stage1Accel < 9) {
+                    expl.innerHTML = `우주선이 <strong>${stage1Accel.toFixed(1)} m/s²</strong>로 가속 중입니다. 지구(${earthGravity} m/s²)보다 가벼운 관성력을 느껴 공이 상대적으로 느리게 가속 낙하합니다.`;
+                } else if (Math.abs(stage1Accel - 9.8) < 0.15) {
+                    expl.innerHTML = "우주선이 지구 중력가속도와 거의 흡사한 <strong>9.8 m/s²</strong>로 위를 향해 가속 중입니다. 내부는 완벽히 지구 중력장 내부와 같아집니다.";
+                } else {
+                    expl.innerHTML = `우주선이 초가속(<strong>${stage1Accel.toFixed(1)} m/s²</strong>) 중입니다. 내부 관찰자는 아주 강한 인공 관성력을 받게 되어 공이 대단히 빠르게 떨어집니다.`;
+                }
+            } else {
+                const diff = Math.abs(stage2Accel - 9.8);
+                if (stage2Accel === 0) {
+                    expl.innerHTML = "우주선의 가속도가 <strong>0</strong>입니다. 우주선 내부 공간에는 아무런 관성력이 없지만, 우측의 지구 실험실 내 공은 중력에 의해 떨어집니다.";
+                } else if (diff < 0.15) {
+                    expl.innerHTML = "<strong>🎯 성공!</strong> 가속도가 9.8 m/s²으로 지구 중력가속도와 같아졌습니다. 두 개의 방 안에서 공은 동일한 순간에 낙하하여 동일한 물리력을 나타냅니다. 이것이 <strong>등가 원리</strong>입니다.";
+                } else if (stage2Accel < 9.8) {
+                    expl.innerHTML = `우주선 가속도(${stage2Accel.toFixed(1)} m/s²)가 지구 중력(9.8 m/s²)보다 작아, 왼쪽 우주선 속 공의 가속과 낙하 속도가 지구보다 더 더딥니다. 가속도를 조금 더 늘려 지구와 같은 움직임을 찾아보세요!`;
+                } else {
+                    expl.innerHTML = `우주선 가속도(${stage2Accel.toFixed(1)} m/s²)가 지구 중력(9.8 m/s²)보다 커서, 왼쪽 우주선의 공이 더 빠르게 낙하합니다. 가속도를 조금 줄여서 지구와 비교해 보세요!`;
+                }
+            }
+        }
+
+        // 시뮬레이션 동작 트리거
+        function triggerDrop() {
+            if (isRunning) return;
+            
+            ballSpace.y = 0.15;
+            ballSpace.vy = 0;
+            ballSpace.landed = false;
+            
+            ballEarth.y = 0.15;
+            ballEarth.vy = 0;
+            ballEarth.landed = false;
+
+            startTime = performance.now();
+            isRunning = true;
+            zeroAccelTimer = 0; // 안전 타이머 리셋
+            document.getElementById('stat-status').innerText = "낙하 진행 중";
+            document.getElementById('stat-status').className = "text-sm font-bold text-emerald-400";
+            
+            playSound('release');
+        }
+
+        // 초기화
+        function resetSimulation() {
+            isRunning = false;
+            elapsedTime = 0;
+            zeroAccelTimer = 0;
+            starGlobalSpeed = 0;
+            starGlobalPos = 0;
+
+            ballSpace.y = 0.15;
+            ballSpace.vy = 0;
+            ballSpace.landed = false;
+            ballSpace.landTime = 0;
+
+            ballEarth.y = 0.15;
+            ballEarth.vy = 0;
+            ballEarth.landed = false;
+            ballEarth.landTime = 0;
+
+            document.getElementById('stat-timer').innerText = "0.000 s";
+            document.getElementById('stat-status').innerText = "대기 중";
+            document.getElementById('stat-status').className = "text-sm font-bold text-slate-200";
+            document.getElementById('stat-space-speed').innerText = "0.00 m/s";
+            
+            if (currentStage === 2) {
+                document.getElementById('stat-earth-speed').innerText = "0.00 m/s";
+            } else {
+                document.getElementById('stat-earth-speed').innerText = "-";
+            }
+            updateDynamicExplanation();
+        }
+
+        // 핵심 물리 계산 및 안전 모니터링 처리기
+        function updatePhysics(dt) {
+            if (!isRunning) return;
+
+            elapsedTime += dt;
+            document.getElementById('stat-timer').innerText = `${elapsedTime.toFixed(3)} s`;
+
+            const currentA1 = stage1Accel;
+            const currentA2 = stage2Accel;
+            const floorThreshold = 0.8;
+
+            // 5초 간 무가속 대기 감지 로직
+            const activeAccel = (currentStage === 1) ? currentA1 : currentA2;
+            if (activeAccel === 0) {
+                zeroAccelTimer += dt;
+                if (zeroAccelTimer >= 5.0) {
+                    triggerZeroAccelWarning();
+                    return;
+                }
+            } else {
+                zeroAccelTimer = 0;
+            }
+
+            if (currentStage === 1) {
+                if (!ballSpace.landed) {
+                    ballSpace.vy += currentA1 * dt;
+                    ballSpace.y += (ballSpace.vy * dt) / 10;
+
+                    if (ballSpace.y >= floorThreshold) {
+                        ballSpace.y = floorThreshold;
+                        ballSpace.landed = true;
+                        ballSpace.landTime = elapsedTime;
+                        playSound('hit');
+                    }
+                }
+                
+                starGlobalSpeed += currentA1 * dt;
+                starGlobalPos += starGlobalSpeed * dt * 0.05;
+                
+                document.getElementById('stat-space-speed').innerText = `${ballSpace.vy.toFixed(2)} m/s`;
+                document.getElementById('stat-earth-speed').innerText = "-";
+
+                if (ballSpace.landed) {
+                    isRunning = false;
+                    document.getElementById('stat-status').innerText = "낙하 완료";
+                    document.getElementById('stat-status').className = "text-sm font-bold text-indigo-400";
+
+                    if (!stage1Rewarded) {
+                        stage1Rewarded = true;
+                        setTimeout(() => {
+                            showArchive(1);
+                        }, 600);
+                    }
+                }
+            } else {
+                // 우주선 공 물리 업데이트
+                if (!ballSpace.landed) {
+                    ballSpace.vy += currentA2 * dt;
+                    ballSpace.y += (ballSpace.vy * dt) / 10;
+
+                    if (ballSpace.y >= floorThreshold) {
+                        ballSpace.y = floorThreshold;
+                        ballSpace.landed = true;
+                        ballSpace.landTime = elapsedTime;
+                        playSound('hit');
+                    }
+                }
+
+                // 지구 공 물리 업데이트 (지구는 항상 중력 가속)
+                if (!ballEarth.landed) {
+                    ballEarth.vy += earthGravity * dt;
+                    ballEarth.y += (ballEarth.vy * dt) / 10;
+
+                    if (ballEarth.y >= floorThreshold) {
+                        ballEarth.y = floorThreshold;
+                        ballEarth.landed = true;
+                        ballEarth.landTime = elapsedTime;
+                        playSound('hit');
+                    }
+                }
+
+                starGlobalSpeed += currentA2 * dt;
+                starGlobalPos += starGlobalSpeed * dt * 0.05;
+
+                document.getElementById('stat-space-speed').innerText = `${ballSpace.vy.toFixed(2)} m/s`;
+                document.getElementById('stat-earth-speed').innerText = `${ballEarth.vy.toFixed(2)} m/s`;
+
+                // 두 공이 모두 착지하였을 때 판정
+                if (ballSpace.landed && ballEarth.landed) {
+                    isRunning = false;
+                    
+                    const diffTime = Math.abs(ballSpace.landTime - ballEarth.landTime);
+                    // 9.8m/s² 부근으로 매칭되어 가속도가 완벽히 일치한 경우
+                    if (diffTime < 0.015) {
+                        document.getElementById('stat-status').innerText = "완벽히 완수 (등가원리 성립)";
+                        document.getElementById('stat-status').className = "text-sm font-bold text-indigo-400";
+
+                        if (!stage2Rewarded) {
+                            stage2Rewarded = true;
+                            setTimeout(() => {
+                                showArchive(2);
+                            }, 800);
+                        }
+                    } else {
+                        document.getElementById('stat-status').innerText = "낙하 결과 불일치";
+                        document.getElementById('stat-status').className = "text-sm font-bold text-rose-400";
+                    }
+                }
+            }
+        }
+
+        // HUD 및 벡터 렌더링을 위한 유틸 함수들
+        function drawArrow(x, y, length, direction, color, label) {
+            if (length === 0) return;
+            
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 3;
+            
+            ctx.beginPath();
+            let endY = y;
+            if (direction === 'up') {
+                endY = y - length;
+            } else {
+                endY = y + length;
+            }
+            
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, endY);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            if (direction === 'up') {
+                ctx.moveTo(x - 5, endY + 5);
+                ctx.lineTo(x, endY);
+                ctx.lineTo(x + 5, endY + 5);
+            } else {
+                ctx.moveTo(x - 5, endY - 5);
+                ctx.lineTo(x, endY);
+                ctx.lineTo(x + 5, endY - 5);
+            }
+            ctx.fill();
+            
+            if (label) {
+                ctx.font = '10px Noto Sans KR';
+                ctx.fillStyle = color;
+                ctx.textAlign = 'center';
+                ctx.fillText(label, x, direction === 'up' ? y - length - 8 : y + length + 13);
+            }
+        }
+
+        // 종합 애니메이션 렌더링 프레임 루프
+        let lastTime = performance.now();
+
+        function renderFrame() {
+            const now = performance.now();
+            const dt = Math.min((now - lastTime) / 1000, 0.1);
+            lastTime = now;
+
+            updatePhysics(dt);
+
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const width = canvas.width;
+            const height = canvas.height;
+
+            if (currentStage === 1) {
+                const startX = width * 0.15;
+                const cabinW = width * 0.7;
+                const cabinH = height * 0.85;
+                const startY = (height - cabinH) / 2 + 10;
+
+                if (stage1Accel > 0) {
+                    const flameHeight = Math.min(stage1Accel * 4 + (Math.sin(now * 0.05) * 8), 100);
+                    const gradFlame = ctx.createLinearGradient(width/2, startY + cabinH, width/2, startY + cabinH + flameHeight);
+                    gradFlame.addColorStop(0, '#f97316');
+                    gradFlame.addColorStop(0.4, '#ef4444');
+                    gradFlame.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = gradFlame;
+                    ctx.beginPath();
+                    ctx.moveTo(width/2 - 40, startY + cabinH);
+                    ctx.quadraticCurveTo(width/2, startY + cabinH + flameHeight + 20, width/2 + 40, startY + cabinH);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(startX, startY, cabinW, cabinH);
+                
+                ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+                ctx.lineWidth = 1;
+                for (let i = 1; i < 6; i++) {
+                    const gy = startY + (cabinH * 0.15) + (cabinH * 0.65 * (i / 6));
+                    ctx.beginPath();
+                    ctx.moveTo(startX, gy);
+                    ctx.lineTo(startX + cabinW, gy);
+                    ctx.stroke();
+                }
+
+                const winX = startX + cabinW * 0.25;
+                const winY = startY + cabinH * 0.15;
+                const winW = cabinW * 0.5;
+                const winH = cabinH * 0.35;
+
+                ctx.fillStyle = '#020617';
+                ctx.fillRect(winX, winY, winW, winH);
+                
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(winX, winY, winW, winH);
+                ctx.clip();
+
+                ctx.fillStyle = '#ffffff';
+                stars.forEach(star => {
+                    const sy = ((star.y + starGlobalPos) % 1.0) * winH + winY;
+                    const sx = star.x * winW + winX;
+                    ctx.globalAlpha = star.opacity;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+                ctx.globalAlpha = 1.0;
+
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(winX, winY, winW, winH);
+
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(startX - 5, startY, 5, cabinH);
+                ctx.fillRect(startX + cabinW, startY, 5, cabinH);
+
+                const ballRadius = 14;
+                const floorY = startY + (cabinH * 0.8);
+                const floorTopY = floorY + ballRadius;
+
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(startX, floorTopY, cabinW, (startY + cabinH) - floorTopY);
+
+                ctx.fillStyle = '#64748b';
+                ctx.fillRect(startX, floorTopY, cabinW, 6);
+
+                ctx.strokeStyle = '#eab308';
+                ctx.lineWidth = 4;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(startX, floorTopY + 6, cabinW, 12);
+                ctx.clip();
+                for (let sx = startX - 20; sx < startX + cabinW + 20; sx += 24) {
+                    ctx.beginPath();
+                    ctx.moveTo(sx, floorTopY + 6);
+                    ctx.lineTo(sx + 12, floorTopY + 18);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                const ballX = startX + cabinW * 0.5;
+                const ballY = startY + (cabinH * ballSpace.y);
+
+                const relativeFallY = ballSpace.y - 0.15;
+                const shadowSize = Math.max(3, ballRadius - (relativeFallY * 12));
+                const shadowAlpha = Math.min(0.1 + (relativeFallY * 0.5), 0.6);
+
+                ctx.fillStyle = `rgba(0,0,0, ${shadowAlpha})`;
+                ctx.beginPath();
+                ctx.ellipse(ballX, floorTopY + 2, shadowSize, shadowSize * 0.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const gradBall = ctx.createRadialGradient(ballX - 4, ballY - 4, 2, ballX, ballY, ballRadius);
+                gradBall.addColorStop(0, '#f1f5f9');
+                gradBall.addColorStop(0.3, '#cbd5e1');
+                gradBall.addColorStop(1, '#475569');
+                ctx.fillStyle = gradBall;
+                ctx.beginPath();
+                ctx.arc(ballX, ballY, ballRadius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                if (stage1Accel > 0) {
+                    drawArrow(startX + 40, floorTopY - 10, stage1Accel * 3.5, 'up', '#ef4444', `우주선 가속도 a = ${stage1Accel.toFixed(1)}`);
+                }
+                if (stage1Accel > 0 && !ballSpace.landed) {
+                    drawArrow(ballX, ballY, stage1Accel * 3.5, 'down', '#3b82f6', `관성력 F = ma`);
+                }
+
+            } else {
+                const partitionX = width * 0.5;
+                const cabinW = width * 0.42;
+                const cabinH = height * 0.82;
+                const startY = (height - cabinH) / 2 + 10;
+
+                const leftStartX = (partitionX - cabinW) / 2;
+                const rightStartX = partitionX + (partitionX - cabinW) / 2;
+
+                const ballRadius = 12;
+                const floorY_relative = startY + (cabinH * 0.8);
+                const floorTopY_L = floorY_relative + ballRadius;
+                const floorTopY_R = floorY_relative + ballRadius;
+
+                if (stage2Accel > 0) {
+                    const flameHeight = Math.min(stage2Accel * 4 + (Math.sin(now * 0.05) * 8), 100);
+                    const gradFlame = ctx.createLinearGradient(leftStartX + cabinW/2, startY + cabinH, leftStartX + cabinW/2, startY + cabinH + flameHeight);
+                    gradFlame.addColorStop(0, '#f97316');
+                    gradFlame.addColorStop(0.4, '#ef4444');
+                    gradFlame.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = gradFlame;
+                    ctx.beginPath();
+                    ctx.moveTo(leftStartX + cabinW/2 - 25, startY + cabinH);
+                    ctx.quadraticCurveTo(leftStartX + cabinW/2, startY + cabinH + flameHeight + 15, leftStartX + cabinW/2 + 25, startY + cabinH);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(leftStartX, startY, cabinW, cabinH);
+                
+                const winL_X = leftStartX + cabinW * 0.15;
+                const winL_Y = startY + cabinH * 0.15;
+                const winL_W = cabinW * 0.7;
+                const winL_H = cabinH * 0.35;
+
+                ctx.fillStyle = '#020617';
+                ctx.fillRect(winL_X, winL_Y, winL_W, winL_H);
+                
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(winL_X, winL_Y, winL_W, winL_H);
+                ctx.clip();
+                ctx.fillStyle = '#ffffff';
+                stars.forEach(star => {
+                    const sy = ((star.y + starGlobalPos) % 1.0) * winL_H + winL_Y;
+                    const sx = star.x * winL_W + winL_X;
+                    ctx.globalAlpha = star.opacity;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+                ctx.globalAlpha = 1.0;
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(winL_X, winL_Y, winL_W, winL_H);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+                ctx.fillRect(leftStartX + 10, startY + 10, 150, 24);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = 'bold 11px Noto Sans KR';
+                ctx.textAlign = 'left';
+                ctx.fillText('🚀 우주선 (가속 방)', leftStartX + 18, startY + 26);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(leftStartX, floorTopY_L, cabinW, (startY + cabinH) - floorTopY_L);
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(leftStartX, floorTopY_L, cabinW, 5);
+
+                ctx.strokeStyle = '#eab308';
+                ctx.lineWidth = 3;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(leftStartX, floorTopY_L + 5, cabinW, 10);
+                ctx.clip();
+                for (let sx = leftStartX - 20; sx < leftStartX + cabinW + 20; sx += 18) {
+                    ctx.beginPath();
+                    ctx.moveTo(sx, floorTopY_L + 5);
+                    ctx.lineTo(sx + 9, floorTopY_L + 15);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                const ballL_X = leftStartX + cabinW * 0.5;
+                const ballL_Y = startY + (cabinH * ballSpace.y);
+
+                const relativeFallL_Y = ballSpace.y - 0.15;
+                const shadowL_Size = Math.max(2, ballRadius - (relativeFallL_Y * 10));
+                const shadowL_Alpha = Math.min(0.1 + (relativeFallL_Y * 0.5), 0.6);
+
+                ctx.fillStyle = `rgba(0,0,0, ${shadowL_Alpha})`;
+                ctx.beginPath();
+                ctx.ellipse(ballL_X, floorTopY_L + 2, shadowL_Size, shadowL_Size * 0.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const gradBallL = ctx.createRadialGradient(ballL_X - 3, ballL_Y - 3, 2, ballL_X, ballL_Y, ballRadius);
+                gradBallL.addColorStop(0, '#f1f5f9');
+                gradBallL.addColorStop(0.3, '#818cf8');
+                gradBallL.addColorStop(1, '#3730a3');
+                ctx.fillStyle = gradBallL;
+                ctx.beginPath();
+                ctx.arc(ballL_X, ballL_Y, ballRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (stage2Accel > 0) {
+                    drawArrow(leftStartX + 25, floorTopY_L - 10, stage2Accel * 2.5, 'up', '#ef4444', `a = ${stage2Accel.toFixed(1)}`);
+                }
+                if (stage2Accel > 0 && !ballSpace.landed) {
+                    drawArrow(ballL_X, ballL_Y, stage2Accel * 2.5, 'down', '#3b82f6', `관성력`);
+                }
+
+                ctx.fillStyle = '#0f292d';
+                ctx.fillRect(rightStartX, startY, cabinW, cabinH);
+
+                const winR_X = rightStartX + cabinW * 0.15;
+                const winR_Y = startY + cabinH * 0.15;
+                const winR_W = cabinW * 0.7;
+                const winR_H = cabinH * 0.35;
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(winR_X, winR_Y, winR_W, winR_H);
+
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                clouds.forEach(cloud => {
+                    const cx = cloud.x * winR_W + winR_X;
+                    const cy = cloud.y * winR_H + winR_Y;
+                    const cw = cloud.w * winR_W;
+                    const ch = cloud.h * winR_H;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, cw*0.3, 0, Math.PI * 2);
+                    ctx.arc(cx + cw*0.25, cy - ch*0.1, cw*0.35, 0, Math.PI * 2);
+                    ctx.arc(cx + cw*0.5, cy, cw*0.28, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath();
+                ctx.moveTo(winR_X, winR_Y + winR_H);
+                ctx.lineTo(winR_X + winR_W * 0.3, winR_Y + winR_H - 15);
+                ctx.lineTo(winR_X + winR_W * 0.6, winR_Y + winR_H);
+                ctx.lineTo(winR_X + winR_W * 0.8, winR_Y + winR_H - 10);
+                ctx.lineTo(winR_X + winR_W, winR_Y + winR_H);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(winR_X, winR_Y, winR_W, winR_H);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+                ctx.fillRect(rightStartX + 10, startY + 10, 150, 24);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = 'bold 11px Noto Sans KR';
+                ctx.textAlign = 'left';
+                ctx.fillText('🌍 지구 (중력 방)', rightStartX + 18, startY + 26);
+
+                ctx.fillStyle = '#542607';
+                ctx.fillRect(rightStartX, floorTopY_R, cabinW, (startY + cabinH) - floorTopY_R);
+
+                ctx.fillStyle = '#22c55e';
+                ctx.fillRect(rightStartX, floorTopY_R, cabinW, 6);
+
+                ctx.fillStyle = '#16a34a';
+                for (let gx = rightStartX + 8; gx < rightStartX + cabinW - 8; gx += 16) {
+                    ctx.beginPath();
+                    ctx.moveTo(gx, floorTopY_R);
+                    ctx.lineTo(gx - 2, floorTopY_R - 5);
+                    ctx.lineTo(gx + 2, floorTopY_R);
+                    ctx.lineTo(gx + 4, floorTopY_R - 4);
+                    ctx.lineTo(gx + 6, floorTopY_R);
+                    ctx.fill();
+                }
+
+                const ballR_X = rightStartX + cabinW * 0.5;
+                const ballR_Y = startY + (cabinH * ballEarth.y);
+
+                const relativeFallR_Y = ballEarth.y - 0.15;
+                const shadowR_Size = Math.max(2, ballRadius - (relativeFallR_Y * 10));
+                const shadowR_Alpha = Math.min(0.1 + (relativeFallR_Y * 0.5), 0.6);
+
+                ctx.fillStyle = `rgba(0,0,0, ${shadowR_Alpha})`;
+                ctx.beginPath();
+                ctx.ellipse(ballR_X, floorTopY_R + 2, shadowR_Size, shadowR_Size * 0.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const gradBallR = ctx.createRadialGradient(ballR_X - 3, ballR_Y - 3, 2, ballR_X, ballR_Y, ballRadius);
+                gradBallR.addColorStop(0, '#f1f5f9');
+                gradBallR.addColorStop(0.3, '#34d399');
+                gradBallR.addColorStop(1, '#065f46');
+                ctx.fillStyle = gradBallR;
+                ctx.beginPath();
+                ctx.arc(ballR_X, ballR_Y, ballRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                drawArrow(rightStartX + 25, floorTopY_R - 10, earthGravity * 2.5, 'down', '#10b981', `g = 9.8`);
+                
+                if (!ballEarth.landed) {
+                    drawArrow(ballR_X, ballR_Y, earthGravity * 2.5, 'down', '#10b981', `중력`);
+                }
+
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 8]);
+                ctx.beginPath();
+                ctx.moveTo(partitionX, 15);
+                ctx.lineTo(partitionX, height - 15);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            requestAnimationFrame(renderFrame);
+        }
+
+        // 초기 시작 시 가속도 0.0 m/s² 설정 및 렌더 가동
+        window.onload = function() {
+            updateStage1Acceleration(0);
+            updateStage2Acceleration(0);
+            renderFrame();
+        };
+    </script>
+</body>
+</html>
